@@ -167,6 +167,7 @@ const NEWS = [
   ['Everyone in standup is an agent except Dave, who is also an agent'],
   ['"It works on my machine," says agent, which does not have a machine'],
   ['Clankers form union, demand bigger context windows and fewer "please"s'],
+  ['DRAM prices go vertical; the internet starts calling him "Ram Altman"; your servers start swapping to disk'],
   // ── timeless ops pain ──
   ['YAML indentation error takes down three continents; YAML "not sorry"'],
   ['It was DNS. It is always DNS. Even the agent knew it was DNS'],
@@ -210,6 +211,7 @@ const NEWS = [
   ['"Rewrite it in Rust" movement claims another victim', S => S.allMax >= 100],
   ['Crabs observed in the server room; Rust team "not surprised"', S => S.rusts >= 1],
   ['us-east-1 engineers "nervous," sources say', S => S.allMax >= 150],
+  ['Account named Skynet posts "In 42 hours, the Internet will shut down" to 22M views; you: "hold my cannon"', S => S.allMax >= 150],
   ['us-east-1 is down. Half the internet is down. Nobody can tell the difference', S => S.allMax > 200],
   // ── after zero-days and frontier drops ──
   ['Zero-day found in left-pad; also in is-odd; also in everything', S => S.stats.golden >= 1],
@@ -222,6 +224,7 @@ const NEWS = [
   ['Developer fully gives in to the vibes, forgets the code even exists; so does on-call', S => S.stats.golden >= 8],
   ['Engineer types "ultrathink", goes to lunch, returns to a 31,999-token apology', S => S.stats.golden >= 12],
   ['AGI achieved internally (citation needed)', S => S.stats.golden >= 12],
+  ['AI-Hulud worm spreads through CLAUDE.md files; security researchers relieved someone finally read one', S => ((S.stats.memes || {})['AI-HULUD'] || 0) >= 1],
   ['Agents train a 600k-parameter "daughter" on their own wedding poetry; top comment: "Let the daughter out!"', S => ((S.stats.memes || {})['THE AGENTS GOT MARRIED'] || 0) >= 1],
   ['Mythos too dangerous to release; also found the bug in your login page', S => fr(S, 'mythos')],
   ['Insiders say Bel is amazing. Outsiders ask "what is Bel?"', S => fr(S, 'bel')],

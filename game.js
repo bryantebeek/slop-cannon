@@ -315,6 +315,12 @@ function kill(s, kind) {
     beams.push({ a: [cx, cy, cz], b: [o.x, o.h * .5, o.z], life: .45, max: .45, col: '255,77,109' });
     later.push({ t: .18 + dd * .025, f: () => { if (o.dead) return; say(o.x, o.h + .8, o.z, 'CASCADING FAILURE', '#ff8a3d', 1, 1.3); sparks(o.x, o.h * .6, o.z - o.d / 2, 14, 10, '#ff8a3d'); damage(o, o.maxHp * .25, 0, 0, 0, 'cascade'); } });
   }
+  // AI-HULUD: the worm hops to the nearest live server and takes half its HP (5% off a boss)
+  const w = buffs.some(b => b.worm) && nearestAlive(cx, cz);
+  if (w) {
+    beams.push({ a: [cx, cy, cz], b: [w.x, w.h * .5, w.z], life: .4, max: .4, col: '155,255,93' });
+    later.push({ t: .25, f: () => { if (w.dead) return; say(w.x, w.h + .8, w.z, 'INFECTED', '#9bff5d', 1, 1.3); sparks(w.x, w.h * .6, w.z - w.d / 2, 12, 10, '#9bff5d'); damage(w, w.maxHp * (w.type === 'boss' ? .05 : .5), 0, 0, 0, 'cascade'); } });
+  }
   if (++levelKills >= servers.length) levelClear();
 }
 function impact(p, h) {
@@ -377,18 +383,18 @@ function spawnGolden(normal) {
 }
 // Regular zero-days: AI-dev X memes. w = weight out of 100; f() applies the effect and returns the subtitle.
 const GOLDEN = [
-  { w: 12, name: 'FEEL THE AGI', icon: 'brain', col: '#c77dff',
+  { w: 11, name: 'FEEL THE AGI', icon: 'brain', col: '#c77dff',
     f() { addBuff('agi', 'FEEL THE AGI', 'Agents x7', 30, { dps: 7, icon: 'brain', col: '#c77dff' }); return 'agents x7 for 30s'; } },
-  { w: 11, name: 'LEAKED API KEY', icon: 'key', col: '#ffd23f',
+  { w: 10, name: 'LEAKED API KEY', icon: 'key', col: '#ffd23f',
     f() { const g = Math.min(S.cash * .15, incomePerSec() * 900) + 13; earn(g); return `+${money(g)}`; } },
-  { w: 8, name: 'TIBO PRESSED THE RESET BUTTON', icon: 'arrows-counter-clockwise', col: '#10a37f',
+  { w: 7, name: 'TIBO PRESSED THE RESET BUTTON', icon: 'arrows-counter-clockwise', col: '#10a37f',
     f() {
       buffs = buffs.filter(b => !(b.dps < 1)); for (const b of buffs) b.t = b.max; // limits reset: debuffs gone, buffs refilled
       if (E.isBoss(S.level) && phase === 'fight') bossT = bossMax;
       addBuff('limits', 'LIMITS RESET', 'Agents x3', 30, { dps: 3, icon: 'arrows-counter-clockwise', col: '#10a37f' });
       return 'usage limits reset · buffs + boss timer refilled · agents x3';
     } },
-  { w: 7, name: "YOU'RE ABSOLUTELY RIGHT!", icon: 'thumbs-up', col: '#e8835a',
+  { w: 6, name: "YOU'RE ABSOLUTELY RIGHT!", icon: 'thumbs-up', col: '#e8835a',
     f() { addBuff('right', "YOU'RE ABSOLUTELY RIGHT!", 'Kills pay x3', 20, { gold: 3, icon: 'thumbs-up', col: '#e8835a' }); return 'every kill pays x3 for 20s · great point, by the way'; } },
   { w: 6, name: 'MAKE NO MISTAKES', icon: 'gps-fix', col: '#7df9ff',
     f() { addBuff('nomistakes', 'MAKE NO MISTAKES', 'Shots home in · x50', 15, { click: 50, homing: true, icon: 'gps-fix', col: '#7df9ff' }); return 'shots home in and hit x50 for 15s'; } },
@@ -425,6 +431,8 @@ const GOLDEN = [
     f() { ralphQ.push(...[0, 1, 2].map(() => pick(GOLDEN.filter(g => g.name !== 'RALPH WIGGUM LOOP')))); return '"I\'m helping!" · rolling 3 more zero-days'; } },
   { w: 4, name: 'THE AGENTS GOT MARRIED', icon: 'heart', col: '#ff8fc7',
     f() { addBuff('wedding', 'GROUP WEDDING', 'Agents x0.1 · kills pay x5 · tests still failing', 8, { dps: .1, gold: 5, icon: 'heart', col: '#ff8fc7', then: ['daughter', "IT'S A 600K-PARAM GIRL", 'Agents x10 · trained on their poetry', 20, { dps: 10, icon: 'baby', col: '#ff8fc7' }] }); return 'agents skip work for the wedding · kills pay x5 · then their "daughter" (x10)'; } },
+  { w: 4, name: 'AI-HULUD', icon: 'virus', col: '#9bff5d',
+    f() { addBuff('worm', 'AI-HULUD', 'Kills infect the next server', 15, { worm: true, icon: 'virus', col: '#9bff5d' }); return 'worm planted in CLAUDE.md · every kill infects the next server for 15s'; } },
   { w: 3, name: 'AGI ACHIEVED INTERNALLY', icon: 'sparkle', col: '#ffffff',
     f() { const g = Math.min(S.cash * .3, incomePerSec() * 3600) + 13; earn(g); return `an hour of downtime, delivered · +${money(g)}`; } },
 ];

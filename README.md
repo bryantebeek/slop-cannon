@@ -22,7 +22,7 @@ Come back an hour later and the outage kept earning without you.
 
 **Numbers go up. Then they go up faster.** 16 AI agents, from *Intern* to *Simulation Admin*, and 129 milestones that multiply them automatically. Own 300 Interns and they stop being a joke.
 
-**Shoot the golden packages.** Zero-days fly across the sky. Hit one and anything can happen: **FEEL THE AGI** (agents x7), **YOU'RE ABSOLUTELY RIGHT!**, **ULTRATHINK**, **OUR GPUS ARE MELTING**, **--dangerously-skip-permissions**, **RALPH WIGGUM LOOP**, **THE AGENTS GOT MARRIED**, **AGI ACHIEVED INTERNALLY**, and more.
+**Shoot the golden packages.** Zero-days fly across the sky. Hit one and anything can happen: **FEEL THE AGI** (agents x7), **YOU'RE ABSOLUTELY RIGHT!**, **ULTRATHINK**, **OUR GPUS ARE MELTING**, **--dangerously-skip-permissions**, **RALPH WIGGUM LOOP**, **THE AGENTS GOT MARRIED**, **AI-HULUD**, **AGI ACHIEVED INTERNALLY**, and more.
 
 **Frontier drops.** Rare packages from the big labs, all parody. **Claude Mythos** makes every shot crit. **ZUCK IT** vacuums up five incidents at once. **Full Self-Deploying** puts the cannon on autopilot at 30 shots a second.
 
@@ -36,7 +36,7 @@ Come back an hour later and the outage kept earning without you.
 
 **Postmortems.** 8 challenge runs with nasty rules and permanent rewards.
 
-**78 trophies**, 9 of them secret. Plus a live Hacker News ticker with 120 headlines that react to how badly you're breaking things.
+**78 trophies**, 9 of them secret. Plus a live Hacker News ticker with 123 headlines that react to how badly you're breaking things.
 
 **The goal:** reach incident 200 and take down **us-east-1**. Half the internet goes offline. The status pages still say *All Systems Operational*.
 

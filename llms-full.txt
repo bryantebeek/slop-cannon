@@ -100,6 +100,7 @@ Golden packages fly across the sky. Shoot one and a random effect fires:
 - --dangerously-skip-permissions: YOLO MODE, agents x15 for 10 seconds, and the linters notice
 - RALPH WIGGUM LOOP: "I'm helping!" Rolls 3 more zero-days
 - THE AGENTS GOT MARRIED: the agents skip work for a group wedding (agents x0.1, kills pay x5), then their 600k-parameter "daughter" arrives: agents x10 for 20 seconds
+- AI-HULUD: a worm planted in CLAUDE.md; for 15 seconds every kill infects the nearest server and takes half its HP (5% off a boss)
 - AGI ACHIEVED INTERNALLY: a cash payout of up to an hour of income (capped at 30% of the cash you hold)
 
 ### Frontier drops
@@ -167,7 +168,7 @@ From incident 120 you can rewrite it in Rust. Estimated time: 6 months. Actual: 
 ## Trophies and extras
 
 - 78 trophies, 9 of them secret.
-- A live Hacker News ticker with 120 headlines that react to how badly you're breaking things.
+- A live Hacker News ticker with 123 headlines that react to how badly you're breaking things.
 - Settings for sound, music, number notation, particles and screen shake.
 
 ## FAQ
