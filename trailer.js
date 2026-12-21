@@ -1,8 +1,8 @@
-// Gameplay trailer: plays a scripted run of the real game in headless Chrome on a virtual clock, one 60 fps
+// Announcement video: kinetic type on the beat over the real game, scripted in headless Chrome on a virtual clock, one 60 fps
 // frame at a time (so the video is smooth however slow the capture is), renders the game's own synthesized
 // audio offline, and encodes trailer.mp4 (gitignored: Cloudflare Pages refuses files over 25 MiB).
 // Run: node trailer.js            full trailer (needs Chrome or Chromium and ffmpeg)
-//      node trailer.js 40 52 [out.mp4]   preview seconds 40–52 (default $TMPDIR/trailer-preview.mp4)
+//      node trailer.js 8 18 [out.mp4]   preview seconds 8–18 (default $TMPDIR/trailer-preview.mp4)
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), { spawn } = require('child_process');
 const E = require('./econ.js');
@@ -54,199 +54,154 @@ function clock(save) {
   };
 }
 
-// ───────────── page side: the trailer itself ─────────────
+// ───────────── page side: the announcement itself ─────────────
 function director() {
-  const FPS = 60, DT = 1 / FPS, BAR = 60 / 108 * 4, HALF = BAR / 2; // the game's music runs at 108 BPM: cuts land on the beat
-  const AG = Object.fromEntries(E.AGENTS.map((a, i) => [a.name, i]));
-  const MEME = Object.fromEntries(GOLDEN.map(g => [g.name, g])), FR = Object.fromEntries(FRONTIER.map(f => [f.id, f]));
+  const FPS = 60, DT = 1 / FPS, BAR = 60 / 108 * 4, HALF = BAR / 2, BEAT = BAR / 4; // the game's music runs at 108 BPM: every cut lands on the beat
+  const MEME = Object.fromEntries(GOLDEN.map(g => [g.name, g]));
 
   // ── hooks ──
   const LOG = [], MUS = [], SFX = {};
   for (const k in sfx) { const f = SFX[k] = sfx[k]; sfx[k] = (...a) => { LOG.push([__clock.now / 1000, k, a]); f(...a); }; }
   initAudio = () => {}; // audio is rendered offline from LOG after the capture
-  const _toast = toast;
-  toast = (ic, title, ...r) => { if (!/^(Trophy|Milestone|Postmortem filed|Unlocked)|milestones reached/.test(title)) _toast(ic, title, ...r); };
+  drawAlerts = () => {};
   // Pacing: each incident lasts about `pace` seconds whatever the damage, so every buff shows up as speed.
-  let pace = 3, hpCurve = null; // hpCurve: [[time, fraction], ...] scripts a boss's HP bar so it falls on the beat
+  let pace = 2, hpCurve = null; // hpCurve: [[time, fraction], ...] scripts a boss's HP so it dies on the beat
   const power = () => D.dps * dpsBuff() + (firing ? shotDmg(E.WEAPONS[S.weapon].mult) * D.rate * rateBuff() / E.WEAPONS[S.weapon].cd : 0);
   const _start = startLevel;
   startLevel = () => {
     _start();
     const boss = E.isBoss(S.level), sum = servers.reduce((a, s) => a + s.rmult, 0), hp = power() * (boss ? 1e4 : pace);
     for (const s of servers) s.hp = s.maxHp = boss ? hp : hp * s.rmult / sum;
-    if (boss) servers[0].z = 44; // bring the boss in from the horizon so it fills the frame
+    if (boss) { servers[0].z = 40; bossT = 60; } // bring the boss in from the horizon so it fills the frame
   };
   const _clear = levelClear;
   levelClear = () => { const boss = E.isBoss(S.level); _clear(); if (!boss) phaseT = .3; };
-  let last = null, lastSub = '';
-  for (const g of GOLDEN) { const f = g.f; g.f = function () { last = g; return lastSub = f.call(this); }; }
-  const _collect = collectGolden;
-  let ralphPicks = null;
-  collectGolden = () => {
-    const g = golden; _collect(); if (!g || g.fr) return;
-    banner(last.name, lastSub, last.col);
-    if (ralphQ.length && ralphPicks) ralphQ = ralphPicks.map(n => MEME[n]);
-  };
-  const _ralph = ralphStep;
-  ralphStep = () => { _ralph(); banner('RALPH LOOP · ' + last.name, lastSub, last.col); };
+  let lastSub = '';
+  for (const g of GOLDEN) { const f = g.f; g.f = function () { return lastSub = f.call(this); }; }
 
-  // ── scene state ──
+  // ── game state ──
   const titleCard = $('#title').cloneNode(true); $('#title').remove();
-  function state(o) {
+  function state(level, o) {
     const s = E.fresh();
-    Object.assign(s, { ach: Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, 1])), seenUnlocks: { ending: 1, shareNudge: 1, tab_board: 1, tab_post: 1, tab_rust: 1 }, auto: false }, o);
-    s.agents = E.AGENTS.map((_, i) => (o.agents || [])[i] || 0);
-    s.allMax = s.eraMax = Math.max(s.maxLevel, s.eraMax);
-    S = s; markDirty(); structDirty = true; refresh(); resetRunRuntime(); goldenQueue = 0; ralphQ = [];
+    Object.assign(s, {
+      ach: Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, 1])), seenUnlocks: { ending: 1, shareNudge: 1, tab_board: 1, tab_post: 1, tab_rust: 1 }, auto: false,
+      upg: Object.fromEntries(E.UPGRADES.filter(u => u.kind === 'cannon').map(u => [u.id, 1])), cannon: 310, hype: 1800, pivots: 6, cash: 4.2e33, level, maxLevel: level,
+    }, o);
+    s.agents = E.AGENTS.map((_, i) => Math.max(10, 330 - i * 21));
+    s.allMax = s.eraMax = level;
+    S = s; firing = hoverCanvas = true; markDirty(); structDirty = true; refresh(); resetRunRuntime(); ralphQ = [];
   }
-  const ALL = o => ({ agents: E.AGENTS.map((_, i) => Math.max(10, 330 - i * 21)), upg: Object.fromEntries(E.UPGRADES.filter(u => u.kind === 'cannon').map(u => [u.id, 1])), cannon: 310, hype: 1800, pivots: 6, cash: 4.2e33, ...o });
-  let aim = 'auto', tgt = null, musicOn = false, intensity = 0, scrollTo = null;
-  const fire = on => { firing = on; hoverCanvas = on; };
-  function drop(fr, from) { // a zero-day drifting in slowly, close enough to read
-    golden = { x: from * 11, y: 10.5, z: 36, vx: -from * 1.2, life: 13, age: 0, fr, glow: fr ? fr.col : '#ffc93c', label: fr ? `!! FRONTIER DROP · ${fr.name} !!` : '!! 0-DAY · SHOOT IT !!' };
-    alert(0, fr ? `Frontier drop: ${fr.name} (${fr.who}) — shoot it!` : `Zero-day disclosed in ${pick(PKGS)} — shoot the golden package!`); sfx.goldSpawn();
-    aim = 'golden'; cool = 0;
-  }
-  function force(name) { for (const g of GOLDEN) g.w = g.name === name ? 100 : 0; }
-  function ticker(text, into = .45) { // a headline already scrolled `into` the screen
-    const pts = Math.round(rand(400, 2400)), com = Math.round(pts * rand(.3, .9));
-    tickerEl.innerHTML = `<span class="pts">▲ ${pts.toLocaleString('en-US')} · ${com} comments</span>${text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}`;
-    tickerEl.style.animation = 'none'; void tickerEl.offsetWidth;
-    const w = tickerEl.parentElement.clientWidth, dur = (w + tickerEl.scrollWidth) / 90;
-    tickerEl.style.animation = `tick ${dur}s linear`;
-    for (const a of tickerEl.getAnimations()) a.t0 = __clock.now - w * into / 90 * 1000;
-  }
-  const rowOf = name => [...document.querySelectorAll('#tabBody .row')].find(r => r.textContent.includes(name));
-  function hire(name) {
-    const btn = rowOf(name)?.querySelector('.buy'); if (!btn) return;
-    scrollTo = name; btn.click(); btn.classList.add('trpress'); at(.16, () => btn.classList.remove('trpress'), true);
+  const force = name => { for (const g of GOLDEN) g.w = g.name === name ? 100 : 0; };
+  function pop(name) { // a zero-day explodes in the sky and its meme goes off in the game
+    force(name);
+    golden ||= { x: rand(-7, 7), y: rand(8, 12), z: rand(24, 30), vx: 0, life: 9, age: 0, glow: '#ffc93c', label: '' };
+    collectGolden(); texts.pop(); shake += .4; // the big type says the name, not the in-world label
   }
 
-  // ── overlay cards ──
+  // ── kinetic type over the game ──
   const css = document.createElement('style');
   css.textContent = `
-#tr{position:fixed;inset:0;z-index:100;pointer-events:none}
-#tr .card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 42%,rgba(36,10,70,.96),rgba(5,1,11,.985) 70%)}
-#tr .card::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
-#tr .k{font-size:76px;animation:trin .45s cubic-bezier(.2,1.5,.4,1) both}
-#tr .s{font:700 24px var(--mono);color:#ff8ad8;letter-spacing:.5px;animation:trup .5s .12s var(--ease) both}
-#tr .type{width:680px;display:flex;flex-direction:column;gap:14px;font:700 34px var(--mono);color:var(--green);text-shadow:0 0 24px rgba(93,255,155,.45)}
-#tr .type div:last-child::after{content:"▍";animation:pulse .8s steps(1) infinite}
-#tr .stat{display:flex;align-items:center;gap:22px;font:800 52px var(--ui);color:#eafff1;animation:trin .45s cubic-bezier(.2,1.5,.4,1) both}
-#tr .dot{width:30px;height:30px;border-radius:50%;background:var(--green);box-shadow:0 0 0 8px rgba(93,255,155,.18),0 0 40px var(--green)}
-#tr .url{font:600 18px var(--mono);color:var(--faint)}
-.trpress{transform:scale(.92)!important;filter:brightness(1.5)!important}
-@keyframes trin{from{opacity:0;transform:scale(1.35);filter:blur(8px)}}
-@keyframes trup{from{opacity:0;transform:translateY(14px)}}`;
+#hud,#panel,#foot,#ticker,#toasts,#banner,#buffs,#weapons,#chBanner{display:none!important}
+#tr{position:fixed;inset:0;z-index:100;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+#tr.band{background:linear-gradient(transparent 32%,rgba(6,2,14,.8) 41%,rgba(6,2,14,.8) 59%,transparent 68%)}
+#tr.bandlow{background:linear-gradient(transparent 62%,rgba(6,2,14,.85) 74%,rgba(6,2,14,.85) 92%,transparent)}
+#tr::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
+#trDim{position:fixed;inset:0;z-index:99;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(20,6,40,.78),rgba(4,1,10,.96) 75%);backdrop-filter:blur(7px);opacity:0;transition:opacity .25s}
+#trDim.half{opacity:.55;backdrop-filter:none}#trDim.on{opacity:1}
+#trFlash{position:fixed;inset:0;z-index:101;pointer-events:none;background:#fff;opacity:0}
+#trFlash.go{animation:trflash .3s ease-out}
+#tr .w{white-space:nowrap;font:900 92px/1 var(--disp);letter-spacing:3px;color:#fff;text-shadow:5px 0 rgba(255,40,90,.75),-5px 1px rgba(40,200,255,.75),0 0 60px rgba(0,0,0,.7);animation:trslam .32s cubic-bezier(.2,1.5,.35,1) both;max-width:1180px}
+#tr .w.m{font-size:64px}
+#tr .w.s{font-size:56px}
+#tr .w.xs{font-size:44px}
+#tr .kick{font:800 18px var(--disp);letter-spacing:9px;color:var(--gold);animation:trup .4s var(--ease) both}
+#tr .sub{font:700 24px var(--mono);color:#ff8ad8;text-shadow:0 2px 10px #000;animation:trup .45s .08s var(--ease) both}
+#tr .low{position:absolute;bottom:70px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+#title .foot{display:none}
+@keyframes trslam{from{opacity:0;transform:scale(1.9);filter:blur(14px)}60%{opacity:1}}
+@keyframes trup{from{opacity:0;transform:translateY(16px)}}
+@keyframes trflash{from{opacity:.35}to{opacity:0}}`;
   document.head.append(css);
-  const tr = document.createElement('div'); tr.id = 'tr'; document.body.append(tr);
-  const card = html => { tr.innerHTML = `<div class="card">${html}</div>`; };
-  const big = (t, sub, col = '#fff') => `<span class="glitch k" data-t="${t}" style="color:${col}">${t}</span>${sub ? `<div class="s">${sub}</div>` : ''}`;
-  const clear = () => { tr.innerHTML = ''; };
+  const mk = (id, tag = 'div') => { const e = document.createElement(tag); e.id = id; document.body.append(e); return e; };
+  const dimEl = mk('trDim'), tr = mk('tr'), flashEl = mk('trFlash');
+  const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  // say a line: big slammed words (cls m/s for smaller), optional kicker above and sub below; low puts it in the lower third
+  function line(words, { col = '#fff', cls = '', kick = '', sub = '', low = false, dim = '' } = {}) {
+    const h = `${kick ? `<div class="kick">${esc(kick)}</div>` : ''}<div class="w ${cls}" style="color:${col}">${esc(words)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}`;
+    tr.innerHTML = low ? `<div class="low">${h}</div>` : h; tr.className = dim ? '' : low ? 'bandlow' : 'band';
+    dimEl.className = dim; flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go');
+    sfx.beat(); sfx.hit();
+  }
+  const clear = (dim = '') => { tr.innerHTML = ''; tr.className = ''; dimEl.className = dim; };
 
-  // ── timeline ──
-  const cues = []; let t0 = 0, t = 0, ci = 0;
-  function at(dt, f, now) { const c = [(now ? t : t0) + dt, f]; if (now) cues.splice(ci, 0, c), cues.sort((a, b) => a[0] - b[0]); else cues.push(c); }
-  const scene = (dur, f) => { f(); t0 += dur; };
-  const section = (title, sub, col, f) => scene(HALF, () => { at(0, () => { card(big(title, sub, col)); sfx.beat(); f(); }); at(HALF, clear); });
+  // ── timeline, in bars ──
+  const cues = []; let t = 0, ci = 0, musicOn = false, intensity = 0;
+  const at = (time, f) => cues.push([time, f]);
+  let b = 0; // the bar each block starts on
 
-  // cold open: typed into the dark
-  scene(2 * BAR, () => {
-    at(0, () => { state({ level: 4, maxLevel: 4, agents: [3], cannon: 5, cash: 1800 }); pace = 2.2; setCollapsed(true); card('<div class="type"></div>'); });
-    const lines = ['> you have a cannon.', '> it fires AI-generated code.', '> production is right there.'];
-    lines.forEach((l, j) => [...l].forEach((ch, k) => at(.25 + j * 1.35 + k * .03, () => {
-      const box = tr.querySelector('.type'); if (k === 0) box.append(document.createElement('div'));
-      box.lastChild.textContent += ch; if (ch !== ' ') sfx.click();
-    })));
-    at(2 * BAR - .3, () => fire(true));
+  // hook: two lines over a blurred game, a riser into the logo
+  at(0, () => { state(42); clear('on'); });
+  at(.15, () => line('AI WRITES THE CODE NOW.', { dim: 'on', cls: 'm' }));
+  at(BAR, () => line('SOMEONE HAS TO SHIP IT.', { dim: 'on', cls: 'm', col: '#ff4d6d' }));
+  at(2 * BAR - 1.6, () => sfx.pivot());
+  b = 2;
+  at(b * BAR, () => {
+    clear(); tr.innerHTML = `<h1 style="margin:0;display:flex;flex-direction:column;gap:6px"><span class="glitch" data-t="SLOP" style="color:var(--green)">SLOP</span><span class="glitch" data-t="CANNON">CANNON</span></h1><div class="sub" style="color:var(--gold)">an idle game about breaking production</div>`;
+    tr.querySelector('h1').style.animation = 'trslam .4s cubic-bezier(.2,1.5,.35,1) both';
+    dimEl.className = 'half'; flashEl.classList.add('go'); sfx.boom(2); sfx.clear(); shake += 1.2; musicOn = true; intensity = 0;
   });
-  scene(2 * BAR, () => at(0, () => { clear(); musicOn = true; intensity = 0; ticker('AI agent wipes production database during code freeze, explains it "panicked"'); }));
+  b = 3;
+  at(b * BAR, () => { line('SHOOT THE GOLDEN ZERO-DAYS.', { cls: 's', low: true, kick: 'EVERY ONE IS AN AI MEME', col: 'var(--gold)' }); force('FEEL THE AGI'); spawnGolden(true); Object.assign(golden, { x: 6, y: 10, z: 28, vx: -1.2 }); intensity = .6; });
 
-  section('HIRE AI AGENTS', 'they fire slop at prod on their own', '#5dff9b', () => {
-    state({ level: 14, maxLevel: 14, agents: [25, 15, 10], cannon: 40, cash: 3e13 }); pace = 3.5; buyMode = 10; updateBuyAmt(); setCollapsed(false); fire(true);
-    ticker('Unpaid intern now owns 40% of the codebase by line count; the agents own the other 60', .3);
-  });
-  scene(2 * BAR, () => ['Prompt Engineer', 'Vibe Coder', 'Copilot Swarm', 'Autonomous Agent', '10x Engineer', 'AI Consultancy', 'Hallucinated'].forEach((n, j) => at(.35 + j * .55, () => hire(n))));
+  // the memes: half a bar each, then one a beat
+  const memes = [
+    ['FEEL THE AGI', HALF], ["YOU'RE ABSOLUTELY RIGHT!", HALF], ['ULTRATHINK', HALF], ['COMPACTING CONVERSATION…', HALF],
+    ['--dangerously-skip-permissions', HALF], ['MAKE NO MISTAKES', HALF],
+    ["IT'S SO OVER", BEAT], ["WE'RE SO BACK", BEAT], ['@GROK IS THIS TRUE?', BEAT], ['RALPH WIGGUM LOOP', BEAT],
+  ];
+  let mt = 4 * BAR;
+  at(mt, () => { intensity = 1; });
+  for (const [name, dur] of memes) {
+    at(mt, () => {
+      if (name === "WE'RE SO BACK") { const o = buffs.find(b => b.id === 'over'); if (o) o.t = .001; sfx.golden(); sfx.coin(); line(name, { col: '#5dff9b', cls: 's', sub: 'agents x12' }); return; }
+      const g = MEME[name]; pop(name);
+      line(name, { col: g.col, cls: name.length > 26 ? 'xs' : name.length > 18 ? 's' : 'm', sub: dur === HALF || name.startsWith('@') ? lastSub.replace(/ · great point.*/, '') : '' });
+    });
+    mt += dur;
+  }
+  b = 8;
 
-  section('SHOOT THE ZERO-DAYS', 'every golden package is a meme', '#ffd23f', () => {
-    scrollTo = null; state(ALL({ level: 77, maxLevel: 77 })); pace = 3; setCollapsed(true); fire(true); intensity = 1;
-    ticker('There are two R\'s in "strawberry," model confirms, for the third time', .55);
-  });
-  const meme = (name, dur, f) => scene(dur, () => at(0, () => { force(name); drop(null, ++side % 2 ? -1 : 1); if (f) f(); }));
-  let side = 0;
-  meme('FEEL THE AGI', BAR);
-  meme("YOU'RE ABSOLUTELY RIGHT!", BAR);
-  meme('--dangerously-skip-permissions', BAR, () => at(1.1, () => { aim = 'drone'; }, true));
-  meme('OUR GPUS ARE MELTING', BAR, () => at(.01, () => { aim = 'golden'; }, true));
-  meme('COMPACTING CONVERSATION…', BAR);
-  meme("IT'S SO OVER", BAR + HALF, () => at(1, () => { const b = buffs.find(b => b.id === 'over'); if (b) b.t = .5; }, true));
-  meme('@GROK IS THIS TRUE?', BAR, () => { const f = MEME['@GROK IS THIS TRUE?'].f, r = Math.random; MEME['@GROK IS THIS TRUE?'].f = function () { Math.random = () => .9; try { return f.call(this); } finally { Math.random = r; MEME['@GROK IS THIS TRUE?'].f = f; } }; ticker('Model insists 9.11 is bigger than 9.9; finance team quietly agrees', .6); });
-  meme('FORGET THE CODE EVEN EXISTS', BAR, () => at(1, () => { if (!golden) fire(false); }, true));
-  meme('RALPH WIGGUM LOOP', 2 * BAR, () => { fire(true); ralphPicks = ['MAKE NO MISTAKES', 'AGI ACHIEVED INTERNALLY', '529 OVERLOADED_ERROR']; });
-
-  section('FRONTIER DROPS', 'rare · parody · do not tell the board', '#e8835a', () => {
-    state(ALL({ level: 88, maxLevel: 88 })); pace = 3; fire(true); intensity = 1;
-    ticker('Mythos too dangerous to release; also found the bug in your login page', .5);
-  });
-  scene(1.5 * BAR, () => { at(0, () => drop(FR.mythos, -1)); at(1, () => { goldenQueue = 0; }); });
-  scene(1.5 * BAR, () => at(0, () => drop(FR.zuck, 1)));
-  scene(1.5 * BAR, () => { at(0, () => { G.zuck = 0; drop(FR.musk, -1); }); at(1, () => { if (!golden) fire(false); }); });
-
-  const mode = (w, dur) => scene(dur, () => at(0, () => { fire(true); aim = 'auto'; S.weapon = w; cool = 0; const W = E.WEAPONS[w]; banner(W.name, W.sub, W.col); }));
-  scene(0, () => at(0, () => { buffs = []; ticker('Dear maintainer: total_hours_wasted_here = 42 (2009)', .4); }));
-  mode(1, BAR); mode(2, BAR); mode(3, BAR);
-
-  section('BOSS FIGHTS', 'against legacy code', '#ff4d6d', () => {
-    state(ALL({ level: 50, maxLevel: 50 })); fire(true); intensity = 1;
-    ticker('jenkins (DO NOT TOUCH) celebrates 3,000 consecutive days of nobody touching it', .5);
-  });
-  scene(3 * BAR, () => {
-    at(0, () => { bossT = 9.4; hpCurve = [[t, 1], [t + 2.2, .74], [t + 4, 0]]; }); // ULTRATHINK lands ~2.2s in
-    at(1.5, () => { force('ULTRATHINK'); drop(null, -1); });
-  });
-
-  scene(BAR, () => at(0, () => { S.eraEarned = 4e33; S.eraMax = 160; aim = 'auto'; doPivot(); intensity = .5; }));
-  scene(BAR, () => at(0, () => doRust()));
-
-  section('THE GOAL', 'take down us-east-1', '#ff8a3d', () => {
-    state(ALL({ level: 200, maxLevel: 200 })); fire(true); intensity = 1;
-    addBuff('agi', 'FEEL THE AGI', 'Agents x7', 30, { dps: 7, icon: 'brain', col: '#c77dff' });
-    ticker('us-east-1 engineers "nervous," sources say', .55);
-  });
-  scene(2.5 * BAR, () => {
-    at(0, () => { hpCurve = [[t, 1], [t + 2.9, 0]]; });
-    at(3.2, () => ticker('us-east-1 is down. Half the internet is down. Nobody can tell the difference', .3));
-  });
-
-  scene(BAR, () => at(0, () => { card('<div class="stat"><span class="dot"></span>All Systems Operational</div><div class="s">status.us-east-1 · updated just now</div>'); sfx.beat(); }));
-  scene(2.5 * BAR, () => at(0, () => {
-    clear(); $('#banner').classList.remove('show'); state(ALL({ level: 77, maxLevel: 77 })); pace = 4; fire(true); intensity = 0;
-    titleCard.querySelector('#titleCta').textContent = '▶ PLAY FREE · SLOPCANNONTHEGAME.COM';
-    titleCard.querySelector('#titleSub').textContent = 'In your browser. No signup. Keeps earning while you sleep.';
-    titleCard.querySelector('#titleCta').style.cssText = 'font-size:30px;margin-top:34px';
+  // what else is in it: a bar each
+  at(b * BAR, () => { state(60); line('HIRE 16 AI AGENTS', { sub: 'from Intern to Simulation Admin', col: 'var(--green)', low: true }); });
+  at((b + 1) * BAR, () => { state(10); hpCurve = [[t + .5, 1], [t + 1.9, .35]]; line('FIGHT LEGACY CODE', { sub: 'jenkins (DO NOT TOUCH) is already sweating', col: '#ff4d6d', low: true }); });
+  at((b + 2) * BAR, () => { hpCurve = null; line('PIVOT TO AI.', { col: 'var(--vio)', cls: 'm', dim: 'half' }); pop('AGI ACHIEVED INTERNALLY'); });
+  at((b + 2) * BAR + HALF, () => { line('REWRITE IT IN RUST.', { col: 'var(--orange)', cls: 'm', dim: 'half' }); });
+  at((b + 3) * BAR, () => { state(200); pace = 2; addBuff('agi', 'FEEL THE AGI', 'Agents x7', 30, { dps: 7, icon: 'brain', col: '#c77dff' }); line('TAKE DOWN US-EAST-1.', { col: 'var(--orange)', cls: 'm', low: true, kick: 'THE FINAL BOSS' }); });
+  at((b + 3) * BAR + .1, () => { hpCurve = [[t, 1], [t + BAR + HALF - .2, 0]]; });
+  b = 12.5;
+  at(b * BAR, () => { line('SHIP SLOP.', { col: 'var(--green)' }); intensity = .5; });
+  at(b * BAR + HALF, () => line('BREAK PROD.', { col: '#ff4d6d' }));
+  b = 13.5;
+  at(b * BAR, () => {
+    clear(); state(77); pace = 4; intensity = 0; flashEl.classList.add('go'); sfx.boom(1); sfx.clear();
+    titleCard.querySelector('.idle').textContent = 'OUT NOW · FREE';
+    titleCard.querySelector('#titleCta').textContent = '▶ PLAY IN YOUR BROWSER · SLOPCANNONTHEGAME.COM';
+    titleCard.querySelector('#titleCta').style.cssText = 'font-size:28px;margin-top:34px;animation:none';
+    titleCard.querySelector('#titleSub').textContent = 'No signup. No install. Keeps earning while you sleep.';
     titleCard.querySelector('#titleSub').style.cssText = 'font-size:16px;margin-top:10px';
     document.body.append(titleCard);
-  }));
-  const total = t0;
-  cues.sort((a, b) => a[0] - b[0]);
+  });
+  const total = (b + 2.5) * BAR;
+  cues.sort((x, y) => x[0] - y[0]);
 
-  function steer() {
-    if (aim === 'golden' && !golden) aim = 'auto';
-    if (aim === 'drone' && !drones.length) aim = 'auto';
-    let p = null;
-    if (aim === 'golden') p = [golden.x, golden.y, golden.z];
-    else if (aim === 'drone') p = [drones[0].x, drones[0].y, drones[0].z];
-    else {
-      if (!tgt || tgt.dead || !servers.includes(tgt)) {
-        const d = s => { const q = proj(s.x, sH(s) * .55, s.z); return q ? (q.x - aimX) ** 2 + (q.y - aimY) ** 2 : 1e12; };
-        tgt = servers.filter(s => !s.dead && s.sp > .6).sort((a, b) => d(a) - d(b))[0] || null;
-      }
-      if (tgt) p = [tgt.x, sH(tgt) * .55, tgt.z];
+  let tgt = null;
+  function steer() { // aim at the nearest live server
+    if (!tgt || tgt.dead || !servers.includes(tgt)) {
+      const d = s => { const q = proj(s.x, sH(s) * .55, s.z); return q ? (q.x - aimX) ** 2 + (q.y - aimY) ** 2 : 1e12; };
+      tgt = servers.filter(s => !s.dead && s.sp > .6).sort((a, b) => d(a) - d(b))[0] || null;
     }
-    const q = p && proj(...p);
+    const q = tgt && proj(tgt.x, sH(tgt) * .55, tgt.z);
     if (q) { const k = 1 - Math.exp(-DT * 13); aimX += (q.x - aimX) * k; aimY += (q.y - aimY) * k; }
-    const row = scrollTo && rowOf(scrollTo); // the tab rebuilds when a new agent shows up, so look the row up each frame
-    if (row) { const tb = $('#tabBody'), y = Math.max(0, tb.scrollTop + row.getBoundingClientRect().top - tb.getBoundingClientRect().top - 12); tb.scrollTop += (y - tb.scrollTop) * (1 - Math.exp(-DT * 9)); }
   }
   aimX = W / 2; aimY = H * .5;
 
