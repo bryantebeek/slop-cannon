@@ -377,9 +377,9 @@ function spawnGolden(normal) {
 }
 // Regular zero-days: AI-dev X memes. w = weight out of 100; f() applies the effect and returns the subtitle.
 const GOLDEN = [
-  { w: 14, name: 'FEEL THE AGI', icon: 'brain', col: '#c77dff',
+  { w: 12, name: 'FEEL THE AGI', icon: 'brain', col: '#c77dff',
     f() { addBuff('agi', 'FEEL THE AGI', 'Agents x7', 30, { dps: 7, icon: 'brain', col: '#c77dff' }); return 'agents x7 for 30s'; } },
-  { w: 13, name: 'LEAKED API KEY', icon: 'key', col: '#ffd23f',
+  { w: 11, name: 'LEAKED API KEY', icon: 'key', col: '#ffd23f',
     f() { const g = Math.min(S.cash * .15, incomePerSec() * 900) + 13; earn(g); return `+${money(g)}`; } },
   { w: 8, name: 'TIBO PRESSED THE RESET BUTTON', icon: 'arrows-counter-clockwise', col: '#10a37f',
     f() {
@@ -423,6 +423,8 @@ const GOLDEN = [
     f() { addBuff('yolo', 'YOLO MODE', 'Agents x15', 10, { dps: 15, icon: 'skull', col: '#ff4d6d' }); if (S.maxLevel >= 10 && !drones.length) spawnDrones(); return 'agents x15 for 10s · the linters noticed'; } },
   { w: 4, name: 'RALPH WIGGUM LOOP', icon: 'repeat', col: '#ffd23f',
     f() { ralphQ.push(...[0, 1, 2].map(() => pick(GOLDEN.filter(g => g.name !== 'RALPH WIGGUM LOOP')))); return '"I\'m helping!" · rolling 3 more zero-days'; } },
+  { w: 4, name: 'THE AGENTS GOT MARRIED', icon: 'heart', col: '#ff8fc7',
+    f() { addBuff('wedding', 'GROUP WEDDING', 'Agents x0.1 · kills pay x5 · tests still failing', 8, { dps: .1, gold: 5, icon: 'heart', col: '#ff8fc7', then: ['daughter', "IT'S A 600K-PARAM GIRL", 'Agents x10 · trained on their poetry', 20, { dps: 10, icon: 'baby', col: '#ff8fc7' }] }); return 'agents skip work for the wedding · kills pay x5 · then their "daughter" (x10)'; } },
   { w: 3, name: 'AGI ACHIEVED INTERNALLY', icon: 'sparkle', col: '#ffffff',
     f() { const g = Math.min(S.cash * .3, incomePerSec() * 3600) + 13; earn(g); return `an hour of downtime, delivered · +${money(g)}`; } },
 ];

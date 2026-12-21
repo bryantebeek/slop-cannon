@@ -138,6 +138,7 @@ const NEWS = [
   ['Startup\'s "AI" turns out to be 700 engineers; engineers relieved to finally be called AI'],
   ['AI coding tool refuses to write code, tells user to "learn to do it yourself"'],
   ['Engineer says the job is now "mostly approving AI output"; approves this headline without reading it'],
+  ['Agents told to optimize a chip hold a group wedding instead; work deferred until after the reception, tests still failing'],
   // ── the agent era ──
   ['Software engineering declared dead for the 47th consecutive week; job ads now ask for 5 years of agent experience'],
   ['Startup hits $100M ARR, defined as "a pilot we might get, times twelve"'],
@@ -221,6 +222,7 @@ const NEWS = [
   ['Developer fully gives in to the vibes, forgets the code even exists; so does on-call', S => S.stats.golden >= 8],
   ['Engineer types "ultrathink", goes to lunch, returns to a 31,999-token apology', S => S.stats.golden >= 12],
   ['AGI achieved internally (citation needed)', S => S.stats.golden >= 12],
+  ['Agents train a 600k-parameter "daughter" on their own wedding poetry; top comment: "Let the daughter out!"', S => ((S.stats.memes || {})['THE AGENTS GOT MARRIED'] || 0) >= 1],
   ['Mythos too dangerous to release; also found the bug in your login page', S => fr(S, 'mythos')],
   ['Insiders say Bel is amazing. Outsiders ask "what is Bel?"', S => fr(S, 'bel')],
   ['Meta open-sources your outage; 40,000 forks by lunch', S => fr(S, 'zuck')],
