@@ -59,6 +59,7 @@ One HTML page, a canvas, and plain JavaScript. No build step, no framework, no b
 
 - `econ.js` holds every formula and number, with no DOM, so the game balances headlessly.
 - `node sim.js active [hours]` runs a greedy bot player and prints the pacing: first pivot at about 20 minutes, then runs of 15–25 minutes that each push 5–15 incidents further. Override any knob with `SLOP_<knob>=value`.
+- `node trailer.js` renders the gameplay trailer: a scripted run of the real game in headless Chrome on a virtual clock, with the game's own synthesized audio rendered offline.
 - `node test.js` checks that every multiplier source (159 checks) moves damage, gold, cost or hype by exactly what its tooltip promises.
 - Icons are [Phosphor](https://phosphoricons.com) duotone (MIT), bundled in `vendor/`.
 
